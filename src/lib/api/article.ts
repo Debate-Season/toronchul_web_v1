@@ -1,4 +1,4 @@
-// 토론철 아티클·이슈 사건 타임라인 — GET /api/v1/article, GET /api/v1/issue/events (백엔드 PR #222)
+// 토론철 아티클·이슈 사건 타임라인 — GET /api/v1/article, GET /api/v1/issue/events (백엔드 PR #222, 전개 #238)
 // 2026-10-19: 빈 응답(단건 404 NOT_FOUND_ARTICLE, 타임라인 items []) 은 실 curl 로 확인. 필드는 백엔드
 // 세션이 확정한 실제 응답 기준 — Swagger 는 사건 스키마 이름 충돌로 틀리게 보였다(#223 에서 수정).
 // 첫 게시본이 나오면 실 curl 로 다시 대조할 것.
@@ -53,6 +53,17 @@ export interface ArticleCard {
   datePublished: string;
 }
 
+/** 사건의 전개(후속 소식) 한 줄 (백엔드 PR #238) */
+export interface DevelopmentCard {
+  developmentId: number;
+  /** `yyyy-MM-dd`. 날짜 없는 전개는 null — 목록 뒤에 온다 */
+  date: string | null;
+  /** 한 문장 */
+  text: string;
+  /** 근거 기사 수. 목록은 `GET /api/v1/issue/media` */
+  mediaCount: number;
+}
+
 export interface IssueTimelineEvent {
   eventId: number;
   name: string;
@@ -60,6 +71,11 @@ export interface IssueTimelineEvent {
   date: string | null;
   /** 이 사건의 게시 아티클, 최신 발행순 */
   articles: ArticleCard[];
+  /**
+   * 이 사건의 전개, 날짜 오름차순(날짜 없는 것은 뒤). 없으면 빈 배열(백엔드 PR #238).
+   * 병합으로 흡수된 사건의 전개도 남긴 사건 밑에 온다
+   */
+  developments: DevelopmentCard[];
 }
 
 export interface IssueTimelinePage {
@@ -81,7 +97,8 @@ export async function fetchArticle(
 
 /**
  * 이슈 사건 타임라인 한 페이지. size 기본 20, 최대 100. 잘못된 cursor 는 400,
- * ARCHIVED 이슈는 404. 병합된 사건은 빠지고 그 아티클은 흡수한 사건 밑에 온다.
+ * 공개 전(DRAFT)·보관(ARCHIVED) 이슈는 404. 병합된 사건은 빠지고 그 아티클·전개는 흡수한 사건 밑에 온다.
+ * `developments` 가 없는 응답(배포 전 캐시 등)도 빈 배열로 맞춘다.
  */
 export async function fetchIssueTimeline(
   issueId: number,
@@ -91,9 +108,13 @@ export async function fetchIssueTimeline(
   params.set("issue-id", String(issueId));
   if (options?.cursor) params.set("cursor", options.cursor);
   if (options?.size != null) params.set("size", String(options.size));
-  return apiFetch<IssueTimelinePage>(`/api/v1/issue/events?${params.toString()}`, {
+  const page = await apiFetch<IssueTimelinePage>(`/api/v1/issue/events?${params.toString()}`, {
     token: options?.token,
   });
+  return {
+    ...page,
+    items: page.items.map((e) => ({ ...e, developments: e.developments ?? [] })),
+  };
 }
 
 // ── Types (GET /api/v1/article/list) ─────────────
