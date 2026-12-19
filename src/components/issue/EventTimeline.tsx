@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { articleHref, eventAnchorId } from "@/lib/routes";
+import EventDevelopments, { type DevelopmentView } from "./EventDevelopments";
 
 /** 타임라인이 그리는 사건 — `GET /api/v1/issue/events` 의 항목과 같은 모양 */
 export interface TimelineEventView {
@@ -12,6 +13,8 @@ export interface TimelineEventView {
   date: string | null;
   /** 이 사건의 게시 아티클, 최신 발행순 */
   articles: { articleId: number; headline: string; datePublished: string }[];
+  /** 이 사건의 전개(후속 소식), 날짜 오름차순. 없으면 빈 배열 */
+  developments: DevelopmentView[];
 }
 
 /** `yyyy-MM-dd` → `yy.M.d` (시안 표기, 예: 25.7.12) */
@@ -67,8 +70,8 @@ function scrollLeftFor(scroller: HTMLElement, card: HTMLElement): number {
  * 온 사건 카드만 강조된다. 처음에는 최신 사건(또는 주소의 `#event-…`)이 강조되고, 카드를
  * 누르면 그 사건으로 스크롤된다. 타임라인 위에서 세로 휠을 굴리면 Shift 없이 좌우로 움직이고,
  * 양 끝에 닿으면 페이지 스크롤로 넘어간다. 양 끝에 여백 없이 첫·마지막 카드에서 멈춘다.
- * 카드에는 날짜·사건명과 관련 아티클(제목 · 토론철 · N일 전)만 두고, 사건 설명·본문·썸네일은
- * 두지 않는다(2026-10-19 사용자 결정).
+ * 카드에는 날짜·사건명, 전개(날짜 · 한 문장 · 근거 기사 수, 백엔드 PR #238)와 관련 아티클
+ * (제목 · 토론철 · N일 전)만 두고, 사건 설명·본문·썸네일은 두지 않는다(2026-10-19 사용자 결정).
  *
  * 강조는 스크롤 위치에 따라 바뀌므로 클라이언트 컴포넌트지만, 서버 HTML 에 모든 사건과
  * 아티클 링크가 그대로 들어간다 — 크롤러가 읽는 내부 링크다. 사건이 없으면 그리지 않는다.
@@ -215,6 +218,12 @@ export default function EventTimeline({ events }: { events: TimelineEventView[] 
                   </button>
                 </h3>
               </div>
+
+              <EventDevelopments
+                developments={event.developments}
+                eventDate={event.date}
+                active={on}
+              />
 
               {event.articles.length > 0 && (
                 <ul className="flex flex-col gap-3">

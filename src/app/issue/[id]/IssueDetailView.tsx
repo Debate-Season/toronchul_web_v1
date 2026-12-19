@@ -53,6 +53,7 @@ export default function IssueDetailView({
   initialRoom,
   wiki,
   timeline,
+  media,
 }: {
   issueId: number;
   initialData?: IssueDetailResponse;
@@ -61,6 +62,8 @@ export default function IssueDetailView({
   wiki?: ReactNode;
   /** 서버가 렌더해 둔 사건 타임라인 슬롯. 사건이 없으면 비운다(PRD v1.1.0 §3) */
   timeline?: ReactNode;
+  /** 서버가 렌더해 둔 관련 미디어 슬롯(사건·전개별). 위키 '관련 미디어' 절 자리다(백엔드 PR #238) */
+  media?: ReactNode;
 }) {
   const { accessToken, _hasHydrated } = useAuthStore();
   const room = useIssueRoom(issueId, initialRoom);
@@ -193,6 +196,9 @@ export default function IssueDetailView({
 
       {/* 토론위키 — 이슈를 설명하는 본문(배경). 크롤러가 읽는 본문의 대부분이 여기서 나온다 */}
       {wiki}
+
+      {/* 관련 미디어 — 위키 본문의 마지막 절을 API 묶음으로 바꿔 위키 바로 아래에 둔다 */}
+      {media}
 
       <div className="md:hidden">{sidebar}</div>
       {rnbSlot && createPortal(sidebar, rnbSlot)}

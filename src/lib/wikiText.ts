@@ -65,3 +65,23 @@ export function wikiSummaryFromMarkdown(markdown: string, max = 160): string | n
 export function formatWikiDate(value: string): string {
   return value.slice(0, 10).replace(/-/g, ".");
 }
+
+/**
+ * 위키 본문에서 `#`·`##` 절 하나(제목부터 다음 `#`·`##` 제목 전까지)를 걷어 낸다. 코드 블록 안의
+ * `#` 은 제목으로 보지 않는다. 그 절이 없으면 본문을 그대로 돌려준다.
+ *
+ * '관련 미디어' 절은 위키 v2 가 안내 한 줄만 쓰고, 목록은 `GET /api/v1/issue/media` 가 정본이라
+ * 화면은 그 절을 API 묶음으로 바꿔 그린다(백엔드 PR #238).
+ */
+export function stripWikiSection(markdown: string, title: string): string {
+  const out: string[] = [];
+  let inCode = false;
+  let skipping = false;
+  for (const line of markdown.split("\n")) {
+    if (line.trim().startsWith("```")) inCode = !inCode;
+    const heading = !inCode && /^#{1,2}\s+(.+?)\s*#*\s*$/.exec(line);
+    if (heading) skipping = heading[1].trim() === title;
+    if (!skipping) out.push(line);
+  }
+  return out.join("\n").trimEnd();
+}

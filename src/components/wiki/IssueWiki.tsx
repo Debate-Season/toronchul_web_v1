@@ -1,6 +1,6 @@
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { WIKI_CREDIT_TEXT, formatWikiDate } from "@/lib/wikiText";
+import { WIKI_CREDIT_TEXT, formatWikiDate, stripWikiSection } from "@/lib/wikiText";
 
 interface IssueWikiProps {
   /** 게시된 위키 본문 (Markdown) */
@@ -19,6 +19,8 @@ interface IssueWikiProps {
  *   목차(H2/H3)를 살려야 부분 인용이 쉬워진다
  * - 외부 링크는 새 탭 + `noopener nofollow`. 위키가 가리키는 외부 글을 토론철이
  *   보증하지 않는다
+ * - '관련 미디어' 절은 걷어 낸다. 위키 v2 는 그 절에 안내 한 줄만 쓰고, 화면은 이슈 페이지가
+ *   `GET /api/v1/issue/media` 로 그리는 관련 미디어 섹션이 대신한다(백엔드 PR #238)
  */
 export default function IssueWiki({ content, updatedAt }: IssueWikiProps) {
   return (
@@ -36,7 +38,7 @@ export default function IssueWiki({ content, updatedAt }: IssueWikiProps) {
           skipHtml
           components={MARKDOWN_COMPONENTS}
         >
-          {content}
+          {stripWikiSection(content, RELATED_MEDIA_SECTION)}
         </ReactMarkdown>
       </div>
 
@@ -46,6 +48,9 @@ export default function IssueWiki({ content, updatedAt }: IssueWikiProps) {
     </section>
   );
 }
+
+/** API 묶음으로 바꿔 그리는 위키 절 제목 */
+const RELATED_MEDIA_SECTION = "관련 미디어";
 
 const MARKDOWN_COMPONENTS: Components = {
   // 페이지 H1 은 이슈 제목이고 위키의 절이 곧 페이지의 h2 다. 위키는 `## 개요` 처럼 `##` 로 절을
