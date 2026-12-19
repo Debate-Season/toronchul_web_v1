@@ -33,8 +33,14 @@ function MoreButton({ label, onClick }: { label: string; onClick: () => void }) 
   );
 }
 
+/** 수집 데이터의 URL 이라 http(s) 만 링크로 건다 — 그 밖(`javascript:` 등)은 제목만 보인다 */
+function safeHref(url: string | null): string | null {
+  return url && /^https?:\/\//i.test(url) ? url : null;
+}
+
 /** 미디어 한 건 — 원문 링크(새 탭, nofollow) + 언론사 · 종류 · 수집일 */
 function MediaRow({ item }: { item: MediaItem }) {
+  const href = safeHref(item.url);
   const meta = [
     item.press,
     item.type ? (TYPE_LABEL[item.type] ?? null) : null,
@@ -46,9 +52,9 @@ function MediaRow({ item }: { item: MediaItem }) {
   );
   return (
     <>
-      {item.url ? (
+      {href ? (
         // 외부 원문을 토론철이 보증하지 않는다 — 위키 외부 링크와 같은 rel
-        <a href={item.url} target="_blank" rel="noopener nofollow" className="hover:underline">
+        <a href={href} target="_blank" rel="noopener nofollow" className="hover:underline">
           {title}
         </a>
       ) : (
